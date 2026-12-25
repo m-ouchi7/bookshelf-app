@@ -537,7 +537,18 @@ button.star-rating__star:focus-visible {
 @media (max-width: 640px) {
   .app-shell {
     width: min(100% - 28px, 960px);
-    padding-top: 36px;
+    padding-top: calc(36px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-header > p:last-child,
+  .page-header > p:last-child {
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  .eyebrow {
+    font-size: 0.8125rem;
   }
 
   .book-filter {
@@ -547,6 +558,7 @@ button.star-rating__star:focus-visible {
   .book-form {
     display: grid;
     align-items: stretch;
+    padding: 16px;
   }
 
   .book-form-fields {
@@ -560,6 +572,7 @@ button.star-rating__star:focus-visible {
   .book-form-field {
     grid-template-columns: 1fr;
     gap: 8px;
+    font-size: 1rem;
   }
 
   .status-tabs {
@@ -570,11 +583,76 @@ button.star-rating__star:focus-visible {
 
   .page-shell {
     width: min(100% - 28px, 760px);
-    padding-top: 36px;
+    padding-top: calc(36px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
   }
 
   .book-detail,
   .book-detail__details div {
     grid-template-columns: 1fr;
+  }
+
+  .book-detail,
+  .book-form,
+  .book-filter {
+    padding: 16px;
+  }
+
+  .book-card {
+    max-width: none;
+    padding: 18px;
+  }
+
+  .book-card__status,
+  .book-card__details dt,
+  .book-card__details dd,
+  .book-detail__details {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .book-card__header {
+    gap: 12px;
+  }
+
+  .book-filter label,
+  .book-card__status-control {
+    font-size: 1rem;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .primary-button,
+  .secondary-button,
+  .add-book-toggle,
+  .book-form__submit,
+  .status-tab {
+    min-height: 44px;
+  }
+
+  .delete-button {
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 0.9375rem;
+  }
+
+  .app-notification {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+
+  .app-notification button {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .star-rating__star {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
