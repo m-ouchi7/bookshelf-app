@@ -131,10 +131,13 @@ function AddBookForm({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isMobileEdit) return;
+
     if (autoSaveInFlightRef.current) {
       await autoSaveInFlightRef.current;
     }
-    await finishNoteEditing();
+    const noteSaved = await finishNoteEditing();
+    if (!noteSaved) return;
 
     const parsedInput = createBookInputSchema.safeParse({
       title: formState.title,
@@ -202,11 +205,6 @@ function AddBookForm({
         >
           <span aria-hidden="true">‹</span>
         </button>
-      )}
-      {isEditing && autoSaveStatus === "error" && (
-        <p className="inline-error" role="alert">
-          {autoSaveErrorMessage}
-        </p>
       )}
       <form id="book-form" className="book-form" onSubmit={handleSubmit}>
         <BookFormFields

@@ -82,7 +82,10 @@ function BookFormFields({
 
   const closeNoteEditor = async () => {
     const saved = await onNoteEditComplete?.();
-    if (saved === false) return;
+    if (saved === false) {
+      noteRef.current?.focus();
+      return;
+    }
 
     noteRef.current?.blur();
     if (noteRef.current) noteRef.current.style.height = "";
@@ -198,7 +201,9 @@ function BookFormFields({
           rows={1}
           value={formState.note}
           onFocus={() => {
-            setIsNoteExpanded(true);
+            if (window.matchMedia("(max-width: 640px)").matches) {
+              setIsNoteExpanded(true);
+            }
             window.requestAnimationFrame(resizeNote);
           }}
           onChange={(event) => {
