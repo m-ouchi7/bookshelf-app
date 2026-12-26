@@ -18,8 +18,11 @@ export default defineConfig({
         lang: 'ja',
         display: 'standalone',
         start_url: '/',
+        icons: [
+          { src: '/book-app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+        ],
       },
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'book-app-icon.svg'],
       workbox: {
         globPatterns: ['**/*.{html,js,css,woff,woff2,ttf,svg,png,ico}'],
         navigateFallback: 'index.html',
