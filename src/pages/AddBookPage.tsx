@@ -18,12 +18,17 @@ function AddBookPage({ addBook }: AddBookPageProps) {
   };
 
   return (
-    <main className="page-shell">
-      <div className="page-actions">
-        <Link className="secondary-button" to="/">
-          ← 一覧へ戻る
-        </Link>
-      </div>
+    <main className="page-shell page-shell--add-book">
+      <Link
+        className="secondary-button add-book-page-back"
+        to="/"
+        aria-label="一覧へ戻る"
+      >
+        <span className="add-book-page-back__full">← 一覧へ戻る</span>
+        <span className="add-book-page-back__compact" aria-hidden="true">
+          ‹
+        </span>
+      </Link>
       <header className="page-header">
         <p className="eyebrow">NEW BOOK</p>
         <h1>本を追加</h1>

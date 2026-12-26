@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import StarRating from "./StarRating";
 import StatusTabs from "./StatusTabs";
 import { bookFieldLabels, type BookFormState } from "../types/book";
@@ -10,19 +10,66 @@ type BookFormFieldsProps = {
     value: BookFormState[K]
   ) => void;
   idPrefix: string;
+  autoSaveStatus?: AutoSaveStatus;
+  onNoteEditComplete?: () => Promise<boolean>;
+};
+
+export type AutoSaveStatus = "idle" | "error";
+
+const autoSaveStatusLabels: Record<AutoSaveStatus, string> = {
+  idle: "",
+  error: "保存できませんでした。入力内容を確認して、もう一度お試しください。",
 };
 
 function BookFormFields({
   formState,
   onChange,
   idPrefix,
+  autoSaveStatus = "idle",
+  onNoteEditComplete,
 }: BookFormFieldsProps) {
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const [isNoteExpanded, setIsNoteExpanded] = useState(false);
 
+  useEffect(() => {
+    if (!isNoteExpanded) return;
+
+    const dialog = noteRef.current?.closest<HTMLElement>(
+      ".book-form-field--note-expanded",
+    );
+    if (!dialog) return;
+
+    const handleTab = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const focusable = dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), textarea:not(:disabled)',
+      );
+      const first = focusable.item(0);
+      const last = focusable.item(focusable.length - 1);
+      if (!first || !last) return;
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleTab);
+    return () => document.removeEventListener("keydown", handleTab);
+  }, [isNoteExpanded]);
+
   const resizeNote = () => {
     const note = noteRef.current;
     if (!note) return;
+
+    if (note.closest(".book-form-field--note-expanded")) {
+      note.style.height = "";
+      note.style.overflowY = "auto";
+      return;
+    }
 
     note.style.height = "auto";
     const maxHeight = Number.parseFloat(window.getComputedStyle(note).maxHeight);
@@ -33,8 +80,28 @@ function BookFormFields({
     note.style.overflowY = note.scrollHeight > nextHeight ? "auto" : "hidden";
   };
 
+  const closeNoteEditor = async () => {
+    const saved = await onNoteEditComplete?.();
+    if (saved === false) {
+      noteRef.current?.focus();
+      return;
+    }
+
+    noteRef.current?.blur();
+    if (noteRef.current) noteRef.current.style.height = "";
+    setIsNoteExpanded(false);
+  };
+
   return (
     <div className="book-form-fields">
+      {isNoteExpanded && (
+        <button
+          className="book-form-note-backdrop"
+          type="button"
+          aria-label="メモ編集を閉じる"
+          onClick={() => void closeNoteEditor()}
+        />
+      )}
       <div className="book-form-field">
         <label htmlFor={`${idPrefix}-title`}>{bookFieldLabels.title}</label>
         <input
@@ -98,21 +165,35 @@ function BookFormFields({
         className={`book-form-field book-form-field--wide${
           isNoteExpanded ? " book-form-field--note-expanded" : ""
         }`}
+        role={isNoteExpanded ? "dialog" : undefined}
+        aria-modal={isNoteExpanded || undefined}
+        aria-labelledby={isNoteExpanded ? `${idPrefix}-note-heading` : undefined}
+        onKeyDown={
+          isNoteExpanded
+            ? (event) => {
+                if (event.key === "Escape") void closeNoteEditor();
+              }
+            : undefined
+        }
       >
         <label htmlFor={`${idPrefix}-note`}>{bookFieldLabels.note}</label>
         <div className="book-form-note__toolbar">
-          <button
-            className="book-form-note__back secondary-button"
-            type="button"
-            onClick={() => {
-              noteRef.current?.blur();
-              setIsNoteExpanded(false);
-            }}
+          <span
+            id={`${idPrefix}-note-heading`}
+            className="book-form-note__title"
           >
-            <span aria-hidden="true">←</span> 戻る
-          </button>
-          <span className="book-form-note__title">メモを編集</span>
-          <span aria-hidden="true" />
+            メモ
+          </span>
+          <div className="book-form-note__actions">
+            <button
+              className="book-form-note__save secondary-button"
+              type="button"
+              aria-label="メモを保存して閉じる"
+              onClick={() => void closeNoteEditor()}
+            >
+              <span aria-hidden="true">✓</span>
+            </button>
+          </div>
         </div>
         <textarea
           id={`${idPrefix}-note`}
@@ -120,7 +201,9 @@ function BookFormFields({
           rows={1}
           value={formState.note}
           onFocus={() => {
-            setIsNoteExpanded(true);
+            if (window.matchMedia("(max-width: 640px)").matches) {
+              setIsNoteExpanded(true);
+            }
             window.requestAnimationFrame(resizeNote);
           }}
           onChange={(event) => {
@@ -128,6 +211,11 @@ function BookFormFields({
             window.requestAnimationFrame(resizeNote);
           }}
         />
+        {autoSaveStatus === "error" && (
+          <span className="book-form-note__status" role="alert">
+            {autoSaveStatusLabels.error}
+          </span>
+        )}
       </div>
     </div>
   );
