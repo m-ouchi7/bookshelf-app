@@ -48,9 +48,6 @@ function AddBookForm({
     onAutoSaveForm !== undefined &&
     window.matchMedia("(max-width: 640px)").matches;
 
-  const autoSaveErrorMessage =
-    "保存できませんでした。入力内容を確認して、もう一度お試しください。";
-
   const saveForm = async (formSnapshot: BookFormState): Promise<boolean> => {
     if (!onAutoSaveForm) return true;
     const snapshotKey = JSON.stringify(formSnapshot);
@@ -81,7 +78,6 @@ function AddBookForm({
         setFormError("");
       } else {
         setAutoSaveStatus("error");
-        setFormError(autoSaveErrorMessage);
       }
       return succeeded;
     })();
