@@ -735,6 +735,25 @@ button.star-rating__star:focus-visible {
     white-space: nowrap;
   }
 
+  .book-form-note__save-state,
+  .book-form-note__status {
+    color: #685a52;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .book-form-note__save-state {
+    text-align: right;
+  }
+
+  .book-form-note__status {
+    margin-top: -4px;
+  }
+
+  .book-form-field--note-expanded .book-form-note__status {
+    display: none;
+  }
+
   .book-form-field {
     grid-template-columns: 1fr;
     gap: 8px;

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import BookFormFields from "./BookFormFields";
+import type { NoteSaveStatus } from "./BookFormFields";
 import {
   createBookInputSchema,
   type BookFormState,
@@ -11,6 +12,7 @@ type AddBookFormProps = {
   initialValue?: BookFormState;
   submitLabel?: string;
   isEditing?: boolean;
+  onAutoSaveNote?: (note: string) => Promise<boolean>;
 };
 
 const initialFormState: BookFormState = {
@@ -28,9 +30,106 @@ function AddBookForm({
   initialValue = initialFormState,
   submitLabel = "本を追加",
   isEditing = false,
+  onAutoSaveNote,
 }: AddBookFormProps) {
   const [formState, setFormState] = useState<BookFormState>(initialValue);
   const [formError, setFormError] = useState("");
+  const [noteSaveStatus, setNoteSaveStatus] = useState<NoteSaveStatus>("idle");
+  const noteSaveTimerRef = useRef<number | null>(null);
+  const noteSaveInFlightRef = useRef<Promise<boolean> | null>(null);
+  const lastSavedNoteRef = useRef(initialValue.note);
+
+  useEffect(
+    () => () => {
+      if (noteSaveTimerRef.current !== null) {
+        window.clearTimeout(noteSaveTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const saveNote = async (note: string): Promise<boolean> => {
+    if (!onAutoSaveNote) return true;
+
+    const saveCurrentNote = async () => {
+      if (note === lastSavedNoteRef.current) return true;
+
+      setNoteSaveStatus("saving");
+      let succeeded = false;
+      try {
+        succeeded = await onAutoSaveNote(note);
+      } catch {
+        succeeded = false;
+      }
+
+      if (succeeded) {
+        lastSavedNoteRef.current = note;
+        setNoteSaveStatus("saved");
+      } else {
+        setNoteSaveStatus("error");
+      }
+      return succeeded;
+    };
+
+    const previousSave = noteSaveInFlightRef.current;
+    const saveRequest = (previousSave ?? Promise.resolve(true)).then(
+      saveCurrentNote,
+      saveCurrentNote,
+    );
+    noteSaveInFlightRef.current = saveRequest;
+    void saveRequest.then(
+      () => {
+        if (noteSaveInFlightRef.current === saveRequest) {
+          noteSaveInFlightRef.current = null;
+        }
+      },
+      () => {
+        if (noteSaveInFlightRef.current === saveRequest) {
+          noteSaveInFlightRef.current = null;
+        }
+      },
+    );
+    return saveRequest;
+  };
+
+  const scheduleNoteSave = (note: string) => {
+    if (
+      !isEditing ||
+      !onAutoSaveNote ||
+      !window.matchMedia("(max-width: 640px)").matches
+    ) {
+      return;
+    }
+
+    if (noteSaveTimerRef.current !== null) {
+      window.clearTimeout(noteSaveTimerRef.current);
+    }
+    setNoteSaveStatus(
+      note === lastSavedNoteRef.current && !noteSaveInFlightRef.current
+        ? "saved"
+        : "waiting",
+    );
+    noteSaveTimerRef.current = window.setTimeout(() => {
+      noteSaveTimerRef.current = null;
+      void saveNote(note);
+    }, 1000);
+  };
+
+  const finishNoteEditing = async () => {
+    if (noteSaveTimerRef.current !== null) {
+      window.clearTimeout(noteSaveTimerRef.current);
+      noteSaveTimerRef.current = null;
+    }
+
+    if (
+      !isEditing ||
+      !onAutoSaveNote ||
+      !window.matchMedia("(max-width: 640px)").matches
+    ) {
+      return true;
+    }
+    return saveNote(formState.note);
+  };
 
   const updateField = <K extends keyof BookFormState>(
     field: K,
@@ -38,10 +137,21 @@ function AddBookForm({
   ) => {
     setFormState((current) => ({ ...current, [field]: value }));
     setFormError("");
+    if (field === "note" && typeof value === "string") {
+      scheduleNoteSave(value);
+    }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (noteSaveTimerRef.current !== null) {
+      window.clearTimeout(noteSaveTimerRef.current);
+      noteSaveTimerRef.current = null;
+    }
+    if (noteSaveInFlightRef.current) {
+      await noteSaveInFlightRef.current;
+    }
+    await finishNoteEditing();
 
     const parsedInput = createBookInputSchema.safeParse({
       title: formState.title,
@@ -80,6 +190,8 @@ function AddBookForm({
           formState={formState}
           onChange={updateField}
           idPrefix="book"
+          noteSaveStatus={noteSaveStatus}
+          onNoteEditComplete={finishNoteEditing}
         />
       </form>
       {formError && (

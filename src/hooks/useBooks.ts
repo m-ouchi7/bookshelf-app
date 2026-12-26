@@ -81,6 +81,7 @@ export function useBooks() {
     }: {
       id: string;
       input: Partial<CreateBookInput>;
+      silent?: boolean;
     }): Promise<Book> => {
       const parsedInput = updateBookInputSchema.safeParse(input);
       if (!parsedInput.success) throw parsedInput.error;
@@ -98,11 +99,19 @@ export function useBooks() {
       if (!parsedRow.success) throw parsedRow.error;
       return toBook(parsedRow.data);
     },
-    onSuccess: async () => {
+    onSuccess: async (_book, variables) => {
       await queryClient.invalidateQueries({ queryKey: booksQueryKey });
-      setNotification({ kind: "success", message: "本の情報を更新しました。" });
+      if (!variables.silent) {
+        setNotification({ kind: "success", message: "本の情報を更新しました。" });
+      }
     },
-    onError: (error) => setMutationError("本の更新に失敗しました。", error),
+    onError: (error, variables) => {
+      if (variables.silent) {
+        console.error("本の自動保存に失敗しました。", error);
+        return;
+      }
+      setMutationError("本の更新に失敗しました。", error);
+    },
   });
 
   const deleteBookMutation = useMutation({
@@ -117,8 +126,11 @@ export function useBooks() {
     onError: (error) => setMutationError("本の削除に失敗しました。", error),
   });
 
-  const runMutation = async (mutation: () => Promise<unknown>) => {
-    setNotification(null);
+  const runMutation = async (
+    mutation: () => Promise<unknown>,
+    clearNotification = true,
+  ) => {
+    if (clearNotification) setNotification(null);
     try {
       await mutation();
       return true;
@@ -146,8 +158,16 @@ export function useBooks() {
 
   const getBookById = (id: string) => books.find((book) => book.id === id);
 
-  const updateBook = (id: string, input: Partial<CreateBookInput>) =>
-    runMutation(() => updateBookMutation.mutateAsync({ id, input }));
+  const updateBook = (
+    id: string,
+    input: Partial<CreateBookInput>,
+    options: { silent?: boolean } = {},
+  ) =>
+    runMutation(
+      () =>
+        updateBookMutation.mutateAsync({ id, input, silent: options.silent }),
+      !options.silent,
+    );
 
   const updateBookStatus = async (
     id: string,

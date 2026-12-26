@@ -4,7 +4,11 @@ import type { Book, BookFormState, CreateBookInput } from "../types/book";
 
 type EditBookPageProps = {
   getBookById: (id: string) => Book | undefined;
-  updateBook: (id: string, input: Partial<CreateBookInput>) => Promise<boolean>;
+  updateBook: (
+    id: string,
+    input: Partial<CreateBookInput>,
+    options?: { silent?: boolean },
+  ) => Promise<boolean>;
 };
 
 function toFormState(book: Book): BookFormState {
@@ -43,6 +47,9 @@ function EditBookPage({ getBookById, updateBook }: EditBookPageProps) {
     return true;
   };
 
+  const handleAutoSaveNote = (note: string) =>
+    updateBook(id, { note }, { silent: true });
+
   return (
     <main className="page-shell">
       <div className="page-actions">
@@ -60,6 +67,7 @@ function EditBookPage({ getBookById, updateBook }: EditBookPageProps) {
         onAddBook={handleUpdateBook}
         submitLabel="保存する"
         isEditing
+        onAutoSaveNote={handleAutoSaveNote}
       />
       <div className="edit-form-actions">
         <Link className="secondary-button" to={`/books/${id}`}>

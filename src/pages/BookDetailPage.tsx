@@ -12,7 +12,11 @@ import {
 
 type BookDetailPageProps = {
   getBookById: (id: string) => Book | undefined;
-  updateBook: (id: string, input: Partial<CreateBookInput>) => Promise<boolean>;
+  updateBook: (
+    id: string,
+    input: Partial<CreateBookInput>,
+    options?: { silent?: boolean },
+  ) => Promise<boolean>;
   deleteBook: (id: string) => Promise<boolean>;
 };
 
@@ -56,6 +60,9 @@ function BookDetailPage({
     setIsEditing(false);
     return true;
   };
+
+  const handleAutoSaveNote = (note: string) =>
+    updateBook(id, { note }, { silent: true });
 
   const handleDelete = async () => {
     if (window.confirm("本当に削除しますか？")) {
@@ -108,6 +115,7 @@ function BookDetailPage({
           onAddBook={handleUpdateBook}
           submitLabel="保存"
           isEditing
+          onAutoSaveNote={handleAutoSaveNote}
         />
       ) : (
         <article className="add-book-form-container book-detail">

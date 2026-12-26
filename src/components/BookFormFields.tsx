@@ -10,12 +10,26 @@ type BookFormFieldsProps = {
     value: BookFormState[K]
   ) => void;
   idPrefix: string;
+  noteSaveStatus?: NoteSaveStatus;
+  onNoteEditComplete?: () => Promise<boolean>;
+};
+
+export type NoteSaveStatus = "idle" | "waiting" | "saving" | "saved" | "error";
+
+const noteSaveStatusLabels: Record<NoteSaveStatus, string> = {
+  idle: "",
+  waiting: "保存待ち",
+  saving: "保存中…",
+  saved: "保存済み",
+  error: "保存失敗",
 };
 
 function BookFormFields({
   formState,
   onChange,
   idPrefix,
+  noteSaveStatus = "idle",
+  onNoteEditComplete,
 }: BookFormFieldsProps) {
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const [isNoteExpanded, setIsNoteExpanded] = useState(false);
@@ -104,7 +118,10 @@ function BookFormFields({
           <button
             className="book-form-note__back secondary-button"
             type="button"
-            onClick={() => {
+            onClick={async () => {
+              const saved = await onNoteEditComplete?.();
+              if (saved === false) return;
+
               noteRef.current?.blur();
               setIsNoteExpanded(false);
             }}
@@ -112,7 +129,9 @@ function BookFormFields({
             <span aria-hidden="true">←</span> 戻る
           </button>
           <span className="book-form-note__title">メモを編集</span>
-          <span aria-hidden="true" />
+          <span className="book-form-note__save-state" aria-live="polite">
+            {noteSaveStatusLabels[noteSaveStatus]}
+          </span>
         </div>
         <textarea
           id={`${idPrefix}-note`}
@@ -128,6 +147,11 @@ function BookFormFields({
             window.requestAnimationFrame(resizeNote);
           }}
         />
+        {noteSaveStatus !== "idle" && (
+          <span className="book-form-note__status" aria-live="polite">
+            {noteSaveStatusLabels[noteSaveStatus]}
+          </span>
+        )}
       </div>
     </div>
   );
