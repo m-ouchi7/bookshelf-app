@@ -1,12 +1,17 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import AddBookForm from "../components/AddBookForm";
-import type { Book, BookFormState, CreateBookInput } from "../types/book";
+import type {
+  Book,
+  BookFormState,
+  CreateBookInput,
+  UpdateBookInput,
+} from "../types/book";
 
 type EditBookPageProps = {
   getBookById: (id: string) => Book | undefined;
   updateBook: (
     id: string,
-    input: Partial<CreateBookInput>,
+    input: UpdateBookInput,
     options?: { silent?: boolean },
   ) => Promise<boolean>;
 };
@@ -43,37 +48,40 @@ function EditBookPage({ getBookById, updateBook }: EditBookPageProps) {
     const succeeded = await updateBook(id, input);
     if (!succeeded) return false;
 
-    navigate(`/books/${id}`);
+    navigate("/");
     return true;
   };
 
-  const handleAutoSaveNote = (note: string) =>
-    updateBook(id, { note }, { silent: true });
+  const handleAutoSaveForm = (formState: BookFormState) =>
+    updateBook(
+      id,
+      {
+        title: formState.title,
+        author: formState.author,
+        publisher: formState.publisher.trim() || null,
+        status: formState.status,
+        evaluation: formState.evaluation ? Number(formState.evaluation) : null,
+        finishedAt: formState.finishedAt || null,
+        note: formState.note,
+      },
+      { silent: true },
+    );
 
   return (
-    <main className="page-shell">
-      <div className="page-actions">
-        <Link className="secondary-button" to={`/books/${id}`}>
-          ← 詳細へ戻る
-        </Link>
-      </div>
-      <header className="page-header">
+    <main className="page-shell page-shell--edit-book">
+      <header className="page-header page-header--edit-book">
         <p className="eyebrow">EDIT BOOK</p>
         <h1>本を編集</h1>
-        <p>本の情報を編集して、本棚を更新します。</p>
       </header>
       <AddBookForm
         initialValue={toFormState(book)}
         onAddBook={handleUpdateBook}
         submitLabel="保存する"
         isEditing
-        onAutoSaveNote={handleAutoSaveNote}
+        onAutoSaveForm={handleAutoSaveForm}
+        onExitAfterSave={() => navigate("/")}
+        onCancel={() => navigate("/")}
       />
-      <div className="edit-form-actions">
-        <Link className="secondary-button" to={`/books/${id}`}>
-          キャンセル
-        </Link>
-      </div>
     </main>
   );
 }

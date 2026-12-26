@@ -86,11 +86,11 @@ export const updateBookInputSchema = z.object({
     .min(1, "タイトルを入力してください。")
     .optional(),
   author: z.string().trim().min(1, "著者を入力してください。").optional(),
-  publisher: z.string().optional(),
+  publisher: z.string().nullable().optional(),
   status: readingStatusSchema.optional(),
-  evaluation: createBookInputSchema.shape.evaluation,
-  note: z.string().optional(),
-  finishedAt: z.string().optional(),
+  evaluation: createBookInputSchema.shape.evaluation.nullable().optional(),
+  note: z.string().nullable().optional(),
+  finishedAt: z.string().nullable().optional(),
 });
 export type UpdateBookInput = z.infer<typeof updateBookInputSchema>;
 

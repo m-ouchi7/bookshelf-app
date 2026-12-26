@@ -1,4 +1,4 @@
-import type { Book, BookRow, CreateBookInput } from "../types/book";
+import type { Book, BookRow, CreateBookInput, UpdateBookInput } from "../types/book";
 
 export function toBook(row: BookRow): Book {
   return {
@@ -28,7 +28,7 @@ export function toInsertPayload(input: CreateBookInput) {
   };
 }
 
-export function toUpdatePayload(input: Partial<CreateBookInput>) {
+export function toUpdatePayload(input: UpdateBookInput) {
   const payload: Record<string, unknown> = {};
 
   if (input.title !== undefined) payload.title = input.title;

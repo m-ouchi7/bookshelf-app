@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import BookFormFields from "./BookFormFields";
-import type { NoteSaveStatus } from "./BookFormFields";
+import type { AutoSaveStatus } from "./BookFormFields";
 import {
   createBookInputSchema,
   type BookFormState,
@@ -12,7 +12,9 @@ type AddBookFormProps = {
   initialValue?: BookFormState;
   submitLabel?: string;
   isEditing?: boolean;
-  onAutoSaveNote?: (note: string) => Promise<boolean>;
+  onAutoSaveForm?: (formState: BookFormState) => Promise<boolean>;
+  onExitAfterSave?: () => void;
+  onCancel?: () => void;
 };
 
 const initialFormState: BookFormState = {
@@ -30,126 +32,115 @@ function AddBookForm({
   initialValue = initialFormState,
   submitLabel = "本を追加",
   isEditing = false,
-  onAutoSaveNote,
+  onAutoSaveForm,
+  onExitAfterSave,
+  onCancel,
 }: AddBookFormProps) {
   const [formState, setFormState] = useState<BookFormState>(initialValue);
   const [formError, setFormError] = useState("");
-  const [noteSaveStatus, setNoteSaveStatus] = useState<NoteSaveStatus>("idle");
-  const noteSaveTimerRef = useRef<number | null>(null);
-  const noteSaveInFlightRef = useRef<Promise<boolean> | null>(null);
-  const lastSavedNoteRef = useRef(initialValue.note);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<AutoSaveStatus>("idle");
+  const [isSaving, setIsSaving] = useState(false);
+  const autoSaveInFlightRef = useRef<Promise<boolean> | null>(null);
+  const isSavingRef = useRef(false);
+  const lastSavedFormRef = useRef(JSON.stringify(initialValue));
+  const isMobileEdit =
+    isEditing &&
+    onAutoSaveForm !== undefined &&
+    window.matchMedia("(max-width: 640px)").matches;
 
-  useEffect(
-    () => () => {
-      if (noteSaveTimerRef.current !== null) {
-        window.clearTimeout(noteSaveTimerRef.current);
-      }
-    },
-    [],
-  );
+  const autoSaveStatusLabels: Record<AutoSaveStatus, string> = {
+    idle: "",
+    waiting: "未保存",
+    saving: "保存中…",
+    saved: "保存済み",
+    error: "保存できませんでした。入力内容を確認してください。",
+  };
 
-  const saveNote = async (note: string): Promise<boolean> => {
-    if (!onAutoSaveNote) return true;
+  const saveForm = async (formSnapshot: BookFormState): Promise<boolean> => {
+    if (!onAutoSaveForm) return true;
+    const snapshotKey = JSON.stringify(formSnapshot);
+    if (snapshotKey === lastSavedFormRef.current) return true;
+    if (isSavingRef.current && autoSaveInFlightRef.current) {
+      const previousSucceeded = await autoSaveInFlightRef.current;
+      if (!previousSucceeded) return false;
+      if (snapshotKey === lastSavedFormRef.current) return true;
+    }
 
-    const saveCurrentNote = async () => {
-      if (note === lastSavedNoteRef.current) return true;
-
-      setNoteSaveStatus("saving");
-      let succeeded = false;
+    isSavingRef.current = true;
+    setIsSaving(true);
+    setAutoSaveStatus("saving");
+    const saveRequest = (async () => {
+      let succeeded: boolean;
       try {
-        succeeded = await onAutoSaveNote(note);
+        succeeded = await onAutoSaveForm(formSnapshot);
       } catch {
         succeeded = false;
       }
 
       if (succeeded) {
-        lastSavedNoteRef.current = note;
-        setNoteSaveStatus("saved");
+        lastSavedFormRef.current = snapshotKey;
+        setAutoSaveStatus("saved");
       } else {
-        setNoteSaveStatus("error");
+        setAutoSaveStatus("error");
       }
       return succeeded;
-    };
-
-    const previousSave = noteSaveInFlightRef.current;
-    const saveRequest = (previousSave ?? Promise.resolve(true)).then(
-      saveCurrentNote,
-      saveCurrentNote,
-    );
-    noteSaveInFlightRef.current = saveRequest;
-    void saveRequest.then(
-      () => {
-        if (noteSaveInFlightRef.current === saveRequest) {
-          noteSaveInFlightRef.current = null;
-        }
-      },
-      () => {
-        if (noteSaveInFlightRef.current === saveRequest) {
-          noteSaveInFlightRef.current = null;
-        }
-      },
-    );
-    return saveRequest;
-  };
-
-  const scheduleNoteSave = (note: string) => {
-    if (
-      !isEditing ||
-      !onAutoSaveNote ||
-      !window.matchMedia("(max-width: 640px)").matches
-    ) {
-      return;
+    })();
+    autoSaveInFlightRef.current = saveRequest;
+    try {
+      return await saveRequest;
+    } finally {
+      if (autoSaveInFlightRef.current === saveRequest) {
+        autoSaveInFlightRef.current = null;
+      }
+      isSavingRef.current = false;
+      setIsSaving(false);
     }
-
-    if (noteSaveTimerRef.current !== null) {
-      window.clearTimeout(noteSaveTimerRef.current);
-    }
-    setNoteSaveStatus(
-      note === lastSavedNoteRef.current && !noteSaveInFlightRef.current
-        ? "saved"
-        : "waiting",
-    );
-    noteSaveTimerRef.current = window.setTimeout(() => {
-      noteSaveTimerRef.current = null;
-      void saveNote(note);
-    }, 1000);
   };
 
   const finishNoteEditing = async () => {
-    if (noteSaveTimerRef.current !== null) {
-      window.clearTimeout(noteSaveTimerRef.current);
-      noteSaveTimerRef.current = null;
-    }
-
     if (
-      !isEditing ||
-      !onAutoSaveNote ||
-      !window.matchMedia("(max-width: 640px)").matches
+      !isMobileEdit
     ) {
       return true;
     }
-    return saveNote(formState.note);
+    return saveForm(formState);
   };
 
   const updateField = <K extends keyof BookFormState>(
     field: K,
     value: BookFormState[K],
   ) => {
-    setFormState((current) => ({ ...current, [field]: value }));
+    const nextFormState = { ...formState, [field]: value } as BookFormState;
+    setFormState(nextFormState);
     setFormError("");
-    if (field === "note" && typeof value === "string") {
-      scheduleNoteSave(value);
+    if (
+      isMobileEdit
+    ) {
+      setAutoSaveStatus(
+        JSON.stringify(nextFormState) === lastSavedFormRef.current
+          ? "saved"
+          : "waiting",
+      );
+    }
+  };
+
+  const handleMobileBack = async () => {
+    if (!isMobileEdit || !onExitAfterSave || isSavingRef.current) return;
+    isSavingRef.current = true;
+    setIsSaving(true);
+    try {
+      const succeeded = await saveForm(formState);
+      if (succeeded) onExitAfterSave();
+    } finally {
+      isSavingRef.current = false;
+      setIsSaving(false);
     }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (noteSaveTimerRef.current !== null) {
-      window.clearTimeout(noteSaveTimerRef.current);
-      noteSaveTimerRef.current = null;
-    }
-    if (noteSaveInFlightRef.current) {
-      await noteSaveInFlightRef.current;
+    if (autoSaveInFlightRef.current) {
+      await autoSaveInFlightRef.current;
     }
     await finishNoteEditing();
 
@@ -185,12 +176,43 @@ function AddBookForm({
       }`}
       aria-label={isEditing ? "本の編集" : "本の追加"}
     >
+      {isEditing && (
+        <div className="book-form-edit-actions">
+          <button type="submit" form="book-form" className="book-form__submit">
+            {submitLabel}
+          </button>
+          {onCancel && (
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onCancel}
+            >
+              キャンセル
+            </button>
+          )}
+        </div>
+      )}
+      {isMobileEdit && (
+        <button
+          className="book-form-mobile-back secondary-button"
+          type="button"
+          disabled={isSaving}
+          onClick={() => void handleMobileBack()}
+        >
+          ← 一覧へ戻る
+        </button>
+      )}
+      {isEditing && autoSaveStatus !== "idle" && (
+        <p className="book-form-autosave-status" role="status" aria-live="polite">
+          {autoSaveStatusLabels[autoSaveStatus]}
+        </p>
+      )}
       <form id="book-form" className="book-form" onSubmit={handleSubmit}>
         <BookFormFields
           formState={formState}
           onChange={updateField}
           idPrefix="book"
-          noteSaveStatus={noteSaveStatus}
+          autoSaveStatus={autoSaveStatus}
           onNoteEditComplete={finishNoteEditing}
         />
       </form>
@@ -199,9 +221,11 @@ function AddBookForm({
           {formError}
         </p>
       )}
-      <button type="submit" form="book-form" className="book-form__submit">
-        {submitLabel}
-      </button>
+      {!isEditing && (
+        <button type="submit" form="book-form" className="book-form__submit">
+          {submitLabel}
+        </button>
+      )}
     </section>
   );
 }

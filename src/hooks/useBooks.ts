@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
-import type { Book, CreateBookInput, ReadingStatus } from "../types/book";
+import type {
+  Book,
+  CreateBookInput,
+  ReadingStatus,
+  UpdateBookInput,
+} from "../types/book";
 import {
   bookRowSchema,
   createBookInputSchema,
@@ -80,7 +85,7 @@ export function useBooks() {
       input,
     }: {
       id: string;
-      input: Partial<CreateBookInput>;
+      input: UpdateBookInput;
       silent?: boolean;
     }): Promise<Book> => {
       const parsedInput = updateBookInputSchema.safeParse(input);
@@ -160,7 +165,7 @@ export function useBooks() {
 
   const updateBook = (
     id: string,
-    input: Partial<CreateBookInput>,
+    input: UpdateBookInput,
     options: { silent?: boolean } = {},
   ) =>
     runMutation(
