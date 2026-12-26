@@ -10,8 +10,8 @@ function BookCard({ book }: BookCardProps) {
   return (
     <Link
       className="book-card"
-      to={`/books/${book.id}`}
-      aria-label={`「${book.title}」の詳細を見る`}
+      to={`/books/${book.id}/edit`}
+      aria-label={`「${book.title}」を編集`}
     >
       <div className="book-card__header">
         <div>

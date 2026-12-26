@@ -1,9 +1,13 @@
 import { useEffect } from "react";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Link,
+  Route,
+  Routes,
+} from "react-router-dom";
 import BookCard from "./components/BookCard";
 import BookFilter from "./components/BookFilter";
 import { useBooks } from "./hooks/useBooks";
-import BookDetailPage from "./pages/BookDetailPage";
 import AddBookPage from "./pages/AddBookPage";
 import EditBookPage from "./pages/EditBookPage";
 import "./App.css";
@@ -107,7 +111,6 @@ function App() {
     searchQuery,
     setSearchQuery,
     addBook,
-    deleteBook,
     getBookById,
     updateBook,
     isLoading,
@@ -161,16 +164,6 @@ function App() {
           }
         />
         <Route path="/books/new" element={<AddBookPage addBook={addBook} />} />
-        <Route
-          path="/books/:id"
-          element={
-            <BookDetailPage
-              getBookById={getBookById}
-              updateBook={updateBook}
-              deleteBook={deleteBook}
-            />
-          }
-        />
         <Route
           path="/books/:id/edit"
           element={
