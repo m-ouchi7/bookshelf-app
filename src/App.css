@@ -115,6 +115,10 @@
   display: none;
 }
 
+.book-form-note-backdrop {
+  display: none;
+}
+
 .book-form__submit {
   display: block;
   min-height: 42px;
@@ -148,6 +152,48 @@
 
 .book-form-mobile-back {
   display: none;
+}
+
+.add-book-page-back__compact {
+  display: none;
+}
+
+.book-form-edit-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.book-form-edit-heading .eyebrow {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0 0 8px;
+}
+
+.book-form-edit-heading h1 {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+}
+
+.book-form-edit-heading .book-form-edit-actions {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+}
+
+.page-shell--edit-book .book-form-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page-shell--edit-book .book-form-field,
+.page-shell--edit-book .book-form-field--wide {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
 }
 
 .book-form__submit:hover {
@@ -622,13 +668,6 @@ button.star-rating__star:focus-visible {
     display: none;
   }
 
-  .book-form-autosave-status {
-    margin: 0 0 8px;
-    color: #685a52;
-    font-size: 0.8125rem;
-    line-height: 1.4;
-  }
-
   .book-form-fields {
     grid-template-columns: 1fr;
   }
@@ -637,36 +676,61 @@ button.star-rating__star:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  .book-form-note-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1999;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(39, 34, 31, 0.38);
+    cursor: default;
+    touch-action: none;
+  }
+
   .book-form-field--note-expanded {
     position: fixed;
-    top: calc(12px + env(safe-area-inset-top, 0px));
-    right: 12px;
-    left: 12px;
+    top: 46%;
+    left: 50%;
     z-index: 2000;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 16px;
+    width: min(calc(100vw - 48px), 560px);
+    height: min(68dvh, 600px);
     box-sizing: border-box;
-    max-height: calc(
-      85dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
-    );
+    max-height: calc(90dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     margin: 0;
-    padding: 14px;
-    border: 3px solid #9f6045;
-    border-radius: 12px;
+    padding: 24px;
+    border: 0;
+    border-radius: 16px;
     background: #fffdfb;
-    box-shadow: 0 0 0 100vmax rgba(39, 34, 31, 0.38);
+    box-shadow: 0 3px 12px rgba(39, 34, 31, 0.1);
+    transform: translate(-50%, -50%);
   }
 
   .book-form-field--note-expanded > textarea {
     width: 100%;
-    min-height: 9rem;
-    max-height: min(55dvh, 360px);
+    flex: 1;
+    min-height: 0;
+    max-height: none;
     box-sizing: border-box;
     resize: none;
     padding: 14px;
+    font-size: 16px;
     line-height: 1.6;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .book-form-field--note-expanded > textarea:focus {
+    outline: 2px solid #b97756;
+    outline-offset: 2px;
   }
 
   .book-form-field--note-expanded > label {
@@ -685,39 +749,54 @@ button.star-rating__star:focus-visible {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
   }
 
-  .book-form-note__back {
-    justify-self: start;
-    gap: 6px;
-    padding-inline: 12px;
+  .book-form-note__actions {
+    grid-column: 3;
+    display: flex;
+    justify-self: end;
+    align-items: center;
+  }
+
+  .book-form-note__save {
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #9f6045;
+    border-radius: 50%;
+    color: #ffffff;
+    background: #9f6045;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .book-form-note__save:hover {
+    background: #824b37;
   }
 
   .book-form-note__title {
+    grid-column: 2;
+    justify-self: center;
     color: #27221f;
     font-size: 1rem;
     font-weight: 700;
     white-space: nowrap;
   }
 
-  .book-form-note__save-state,
   .book-form-note__status {
     color: #685a52;
     font-size: 0.75rem;
     font-weight: 500;
   }
 
-  .book-form-note__save-state {
-    text-align: right;
-  }
-
   .book-form-note__status {
-    margin-top: -4px;
+    margin-top: 0;
   }
 
   .book-form-field--note-expanded .book-form-note__status {
-    display: none;
+    display: block;
   }
 
   .book-form-field {
@@ -738,53 +817,87 @@ button.star-rating__star:focus-visible {
     padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
   }
 
-  .page-header--edit-book {
+  .page-shell--edit-book .book-form-edit-heading {
     display: none;
   }
 
-  .page-shell--edit-book {
+  .page-shell--add-book .page-header {
+    display: none;
+  }
+
+  .page-shell--add-book {
+    width: 100%;
+    max-width: none;
+    margin: 0;
     height: 100dvh;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding-top: calc(8px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 0
+      calc(8px + env(safe-area-inset-bottom, 0px));
   }
 
-  .page-shell--edit-book .add-book-form-container--editing {
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .page-shell--edit-book .book-form-mobile-back {
-    display: inline-flex;
-    align-self: flex-start;
-    min-height: 44px;
-    margin-bottom: 8px;
-  }
-
-  .page-shell--edit-book .book-form {
-    flex: 1;
-    min-height: 0;
+  .page-shell--add-book .add-book-page-back {
     display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 10px;
+    align-self: flex-start;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 7px 0 8px 12px;
+    padding: 0;
+    border: 1px solid #9f6045;
+    border-radius: 50%;
+    color: #ffffff;
+    background: #9f6045;
+    font-size: 1.5rem;
+    line-height: 1;
   }
 
-  .page-shell--edit-book .book-form-fields {
+  .page-shell--add-book .add-book-page-back:hover {
+    background: #824b37;
+  }
+
+  .add-book-page-back__full {
+    display: none;
+  }
+
+  .add-book-page-back__compact {
+    display: inline;
+  }
+
+  .page-shell--add-book .add-book-form-container {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-height: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
-    gap: 8px 10px;
     margin-bottom: 0;
     overflow: hidden;
   }
 
-  .page-shell--edit-book .book-form-field {
+  .page-shell--add-book .book-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 12px 16px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .page-shell--add-book .book-form-fields {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(6, auto) minmax(5.5rem, 1fr);
+    gap: 8px;
+    margin-bottom: 0;
+    overflow: hidden;
+  }
+
+  .page-shell--add-book .book-form-field {
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -794,10 +907,93 @@ button.star-rating__star:focus-visible {
     font-size: 0.875rem;
   }
 
-  .page-shell--edit-book .book-form-field:nth-child(5),
-  .page-shell--edit-book .book-form-field:nth-child(6),
-  .page-shell--edit-book .book-form-field--wide {
-    grid-column: 1 / -1;
+  .page-shell--add-book .book-form-field--wide:not(.book-form-field--note-expanded) {
+    min-height: 0;
+  }
+
+  .page-shell--add-book .book-form-field--wide:not(.book-form-field--note-expanded) > textarea {
+    flex: 1;
+    height: 100%;
+    min-height: 5.5rem;
+    max-height: 100%;
+    overflow-y: auto;
+    resize: none;
+  }
+
+  .page-shell--add-book .book-form__submit {
+    align-self: stretch;
+    margin: 0 16px 12px;
+  }
+
+  .page-shell--edit-book {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    height: 100dvh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-right: 0;
+    padding-left: 0;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .page-shell--edit-book .add-book-form-container--editing {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .page-shell--edit-book .book-form-mobile-back {
+    display: flex;
+    align-self: flex-start;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 7px 0 8px 12px;
+    padding: 0;
+    border: 1px solid #9f6045;
+    border-radius: 50%;
+    color: #ffffff;
+    background: #9f6045;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .page-shell--edit-book .book-form-mobile-back:hover {
+    background: #824b37;
+  }
+
+  .page-shell--edit-book .book-form {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 12px 16px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .page-shell--edit-book .book-form-fields {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(6, auto) minmax(5.5rem, 1fr);
+    align-content: start;
+    gap: 8px;
+    margin-bottom: 0;
+    overflow: hidden;
+  }
+
+  .page-shell--edit-book .book-form-field {
+    gap: 4px;
+    padding-bottom: 0;
+    font-size: 0.875rem;
   }
 
   .page-shell--edit-book .book-form-field > input,
@@ -805,10 +1001,15 @@ button.star-rating__star:focus-visible {
     min-width: 0;
   }
 
+  .page-shell--edit-book .book-form-field--wide:not(.book-form-field--note-expanded) {
+    min-height: 0;
+  }
+
   .page-shell--edit-book .book-form-field--wide:not(.book-form-field--note-expanded) > textarea {
-    height: 5.5rem;
+    flex: 1;
+    height: 100%;
     min-height: 5.5rem;
-    max-height: 7rem;
+    max-height: 100%;
     overflow-y: auto;
     resize: none;
   }

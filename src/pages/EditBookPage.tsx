@@ -69,10 +69,6 @@ function EditBookPage({ getBookById, updateBook }: EditBookPageProps) {
 
   return (
     <main className="page-shell page-shell--edit-book">
-      <header className="page-header page-header--edit-book">
-        <p className="eyebrow">EDIT BOOK</p>
-        <h1>本を編集</h1>
-      </header>
       <AddBookForm
         initialValue={toFormState(book)}
         onAddBook={handleUpdateBook}

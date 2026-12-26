@@ -48,18 +48,17 @@ function AddBookForm({
     onAutoSaveForm !== undefined &&
     window.matchMedia("(max-width: 640px)").matches;
 
-  const autoSaveStatusLabels: Record<AutoSaveStatus, string> = {
-    idle: "",
-    waiting: "未保存",
-    saving: "保存中…",
-    saved: "保存済み",
-    error: "保存できませんでした。入力内容を確認してください。",
-  };
+  const autoSaveErrorMessage =
+    "保存できませんでした。入力内容を確認して、もう一度お試しください。";
 
   const saveForm = async (formSnapshot: BookFormState): Promise<boolean> => {
     if (!onAutoSaveForm) return true;
     const snapshotKey = JSON.stringify(formSnapshot);
-    if (snapshotKey === lastSavedFormRef.current) return true;
+    if (snapshotKey === lastSavedFormRef.current) {
+      setAutoSaveStatus("idle");
+      setFormError("");
+      return true;
+    }
     if (isSavingRef.current && autoSaveInFlightRef.current) {
       const previousSucceeded = await autoSaveInFlightRef.current;
       if (!previousSucceeded) return false;
@@ -68,7 +67,6 @@ function AddBookForm({
 
     isSavingRef.current = true;
     setIsSaving(true);
-    setAutoSaveStatus("saving");
     const saveRequest = (async () => {
       let succeeded: boolean;
       try {
@@ -79,9 +77,11 @@ function AddBookForm({
 
       if (succeeded) {
         lastSavedFormRef.current = snapshotKey;
-        setAutoSaveStatus("saved");
+        setAutoSaveStatus("idle");
+        setFormError("");
       } else {
         setAutoSaveStatus("error");
+        setFormError(autoSaveErrorMessage);
       }
       return succeeded;
     })();
@@ -113,15 +113,7 @@ function AddBookForm({
     const nextFormState = { ...formState, [field]: value } as BookFormState;
     setFormState(nextFormState);
     setFormError("");
-    if (
-      isMobileEdit
-    ) {
-      setAutoSaveStatus(
-        JSON.stringify(nextFormState) === lastSavedFormRef.current
-          ? "saved"
-          : "waiting",
-      );
-    }
+    if (isMobileEdit) setAutoSaveStatus("idle");
   };
 
   const handleMobileBack = async () => {
@@ -177,34 +169,43 @@ function AddBookForm({
       aria-label={isEditing ? "本の編集" : "本の追加"}
     >
       {isEditing && (
-        <div className="book-form-edit-actions">
-          <button type="submit" form="book-form" className="book-form__submit">
-            {submitLabel}
-          </button>
-          {onCancel && (
+        <header className="book-form-edit-heading">
+          <p className="eyebrow">EDIT BOOK</p>
+          <h1>本を編集</h1>
+          <div className="book-form-edit-actions">
             <button
-              type="button"
-              className="secondary-button"
-              onClick={onCancel}
+              type="submit"
+              form="book-form"
+              className="book-form__submit"
             >
-              キャンセル
+              {submitLabel}
             </button>
-          )}
-        </div>
+            {onCancel && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={onCancel}
+              >
+                キャンセル
+              </button>
+            )}
+          </div>
+        </header>
       )}
       {isMobileEdit && (
         <button
           className="book-form-mobile-back secondary-button"
           type="button"
+          aria-label="一覧へ戻る"
           disabled={isSaving}
           onClick={() => void handleMobileBack()}
         >
-          ← 一覧へ戻る
+          <span aria-hidden="true">‹</span>
         </button>
       )}
-      {isEditing && autoSaveStatus !== "idle" && (
-        <p className="book-form-autosave-status" role="status" aria-live="polite">
-          {autoSaveStatusLabels[autoSaveStatus]}
+      {isEditing && autoSaveStatus === "error" && (
+        <p className="inline-error" role="alert">
+          {autoSaveErrorMessage}
         </p>
       )}
       <form id="book-form" className="book-form" onSubmit={handleSubmit}>
