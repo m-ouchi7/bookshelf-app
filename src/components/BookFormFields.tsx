@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import StarRating from "./StarRating";
 import StatusTabs from "./StatusTabs";
+import {
+  loadMoreBooks,
+  searchBooksByTitle,
+  type BookSearchResult,
+} from "../services/bookSearch";
 import { bookFieldLabels, type BookFormState } from "../types/book";
 
 type BookFormFieldsProps = {
@@ -10,6 +15,7 @@ type BookFormFieldsProps = {
     value: BookFormState[K]
   ) => void;
   idPrefix: string;
+  enableBookSearch?: boolean;
   autoSaveStatus?: AutoSaveStatus;
   onNoteEditComplete?: () => Promise<boolean>;
 };
@@ -25,11 +31,100 @@ function BookFormFields({
   formState,
   onChange,
   idPrefix,
+  enableBookSearch = false,
   autoSaveStatus = "idle",
   onNoteEditComplete,
 }: BookFormFieldsProps) {
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const [isNoteExpanded, setIsNoteExpanded] = useState(false);
+  const [bookSearchResults, setBookSearchResults] = useState<BookSearchResult[]>([]);
+  const [bookSearchMessage, setBookSearchMessage] = useState("");
+  const [isSearchingBooks, setIsSearchingBooks] = useState(false);
+  const [bookSearchTotal, setBookSearchTotal] = useState(0);
+  const [isLoadingMoreBooks, setIsLoadingMoreBooks] = useState(false);
+  const searchRequestRef = useRef<AbortController | null>(null);
+  const bookSearchButtonRef = useRef<HTMLButtonElement>(null);
+  const activeBookSearchRef = useRef({ query: "", nextPage: 2 });
+
+  const handleBookSearch = async () => {
+    const title = formState.title.trim();
+    if (!title) {
+      setBookSearchMessage("タイトルを入力してください。");
+      setBookSearchResults([]);
+      return;
+    }
+
+    searchRequestRef.current?.abort();
+    const controller = new AbortController();
+    searchRequestRef.current = controller;
+    setIsSearchingBooks(true);
+    setBookSearchMessage("");
+    try {
+      const page = await searchBooksByTitle(title, controller.signal);
+      activeBookSearchRef.current = { query: page.query, nextPage: 2 };
+      setBookSearchResults(page.results);
+      setBookSearchTotal(page.total);
+      setBookSearchMessage(
+        page.results.length
+          ? `${Math.min(page.total, page.results.length)}件を表示中（全${page.total}件）。候補を選択してください。`
+          : "該当する本が見つかりませんでした。",
+      );
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setBookSearchResults([]);
+        setBookSearchTotal(0);
+        setBookSearchMessage(
+          error instanceof TypeError
+            ? "検索APIに接続できませんでした。通信環境を確認してください。"
+            : error instanceof Error
+              ? error.message
+              : "検索に失敗しました。",
+        );
+      }
+    } finally {
+      if (searchRequestRef.current === controller) {
+        searchRequestRef.current = null;
+        setIsSearchingBooks(false);
+      }
+    }
+  };
+
+  const handleLoadMoreBooks = async () => {
+    if (isLoadingMoreBooks || bookSearchResults.length >= bookSearchTotal) return;
+    const controller = new AbortController();
+    searchRequestRef.current?.abort();
+    searchRequestRef.current = controller;
+    setIsLoadingMoreBooks(true);
+    try {
+      const { query, nextPage } = activeBookSearchRef.current;
+      const page = await loadMoreBooks(query, nextPage, controller.signal);
+      activeBookSearchRef.current.nextPage += 1;
+      setBookSearchResults((current) => {
+        const existingIds = new Set(current.map((result) => result.id));
+        return [...current, ...page.results.filter((result) => !existingIds.has(result.id))];
+      });
+      setBookSearchMessage(
+        `${Math.min(bookSearchResults.length + page.results.length, bookSearchTotal)}件を表示中（全${bookSearchTotal}件）。候補を選択してください。`,
+      );
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setBookSearchMessage(
+          error instanceof Error ? error.message : "追加の検索結果を取得できませんでした。",
+        );
+      }
+    } finally {
+      if (searchRequestRef.current === controller) searchRequestRef.current = null;
+      setIsLoadingMoreBooks(false);
+    }
+  };
+
+  const applyBookSearchResult = (result: BookSearchResult) => {
+    onChange("title", result.title);
+    onChange("author", result.author);
+    onChange("publisher", result.publisher);
+    setBookSearchResults([]);
+    setBookSearchMessage("書誌情報を入力しました。");
+  };
 
   useEffect(() => {
     if (!isNoteExpanded) return;
@@ -104,13 +199,74 @@ function BookFormFields({
       )}
       <div className="book-form-field">
         <label htmlFor={`${idPrefix}-title`}>{bookFieldLabels.title}</label>
-        <input
-          id={`${idPrefix}-title`}
-          type="text"
-          value={formState.title}
-          required
-          onChange={(event) => onChange("title", event.target.value)}
-        />
+        {enableBookSearch ? (
+          <div className="book-title-search">
+            <div className="book-title-search__controls">
+              <input
+                id={`${idPrefix}-title`}
+                type="text"
+                value={formState.title}
+                required
+                onChange={(event) => onChange("title", event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  bookSearchButtonRef.current?.focus();
+                }}
+              />
+              <button
+                ref={bookSearchButtonRef}
+                type="button"
+                className="secondary-button"
+                disabled={isSearchingBooks}
+                onClick={() => void handleBookSearch()}
+              >
+                {isSearchingBooks ? "検索中…" : "書名で検索"}
+              </button>
+            </div>
+            {bookSearchMessage && (
+              <p className="book-title-search__message" role="status">
+                {bookSearchMessage}
+              </p>
+            )}
+            {bookSearchResults.length > 0 && (
+              <>
+                <ul className="book-title-search__results" aria-label="書籍検索結果">
+                  {bookSearchResults.map((result) => (
+                    <li key={result.id}>
+                      <button type="button" onClick={() => applyBookSearchResult(result)}>
+                        <strong>{result.title}</strong>
+                        <span>
+                          {[result.author, result.publisher].filter(Boolean).join(" · ")}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                  {bookSearchResults.length < bookSearchTotal && (
+                    <li className="book-title-search__load-more-item">
+                      <button
+                        type="button"
+                        className="book-title-search__load-more"
+                        disabled={isLoadingMoreBooks}
+                        onClick={() => void handleLoadMoreBooks()}
+                      >
+                        {isLoadingMoreBooks ? "読み込み中…" : "もっと読み込む"}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </>
+            )}
+          </div>
+        ) : (
+          <input
+            id={`${idPrefix}-title`}
+            type="text"
+            value={formState.title}
+            required
+            onChange={(event) => onChange("title", event.target.value)}
+          />
+        )}
       </div>
       <div className="book-form-field">
         <label htmlFor={`${idPrefix}-author`}>{bookFieldLabels.author}</label>

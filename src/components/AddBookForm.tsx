@@ -106,8 +106,7 @@ function AddBookForm({
     field: K,
     value: BookFormState[K],
   ) => {
-    const nextFormState = { ...formState, [field]: value } as BookFormState;
-    setFormState(nextFormState);
+    setFormState((current) => ({ ...current, [field]: value }) as BookFormState);
     setFormError("");
     if (isMobileEdit) setAutoSaveStatus("idle");
   };
@@ -209,6 +208,7 @@ function AddBookForm({
           idPrefix="book"
           autoSaveStatus={autoSaveStatus}
           onNoteEditComplete={finishNoteEditing}
+          enableBookSearch={!isEditing}
         />
       </form>
       {formError && (
