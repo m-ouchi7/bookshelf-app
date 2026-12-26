@@ -29,7 +29,7 @@ function BookFilter({
   return (
     <section className="book-filter" aria-label="本の絞り込み">
       <label>
-        キーワード検索
+        <span className="book-filter__label">キーワード検索</span>
         <input
           type="search"
           value={searchQuery}
@@ -38,7 +38,7 @@ function BookFilter({
         />
       </label>
       <label>
-        ステータス
+        <span className="book-filter__label">ステータス</span>
         <select
           value={filterStatus}
           onChange={(event) => handleFilterStatusChange(event.target.value)}

@@ -107,6 +107,7 @@ function BookDetailPage({
           initialValue={toFormState(book)}
           onAddBook={handleUpdateBook}
           submitLabel="保存"
+          isEditing
         />
       ) : (
         <article className="add-book-form-container book-detail">

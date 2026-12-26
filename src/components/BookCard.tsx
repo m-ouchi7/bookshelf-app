@@ -8,17 +8,17 @@ type BookCardProps = {
 
 function BookCard({ book }: BookCardProps) {
   return (
-    <article className="book-card">
+    <Link
+      className="book-card"
+      to={`/books/${book.id}`}
+      aria-label={`「${book.title}」の詳細を見る`}
+    >
       <div className="book-card__header">
         <div>
           <p className="book-card__status">
             {readingStatusLabels[book.status]}
           </p>
-          <h2>
-            <Link className="book-card__title-link" to={`/books/${book.id}`}>
-              {book.title}
-            </Link>
-          </h2>
+          <h2>{book.title}</h2>
         </div>
       </div>
 
@@ -46,7 +46,7 @@ function BookCard({ book }: BookCardProps) {
           <dd>{book.finishedAt ? formatDate(book.finishedAt) : "未登録"}</dd>
         </div>
       </dl>
-    </article>
+    </Link>
   );
 }
 

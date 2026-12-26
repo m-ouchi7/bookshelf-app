@@ -10,6 +10,7 @@ type AddBookFormProps = {
   onAddBook: (input: CreateBookInput) => Promise<boolean>;
   initialValue?: BookFormState;
   submitLabel?: string;
+  isEditing?: boolean;
 };
 
 const initialFormState: BookFormState = {
@@ -26,6 +27,7 @@ function AddBookForm({
   onAddBook,
   initialValue = initialFormState,
   submitLabel = "本を追加",
+  isEditing = false,
 }: AddBookFormProps) {
   const [formState, setFormState] = useState<BookFormState>(initialValue);
   const [formError, setFormError] = useState("");
@@ -67,7 +69,12 @@ function AddBookForm({
   };
 
   return (
-    <section className="add-book-form-container" aria-label="本の追加">
+    <section
+      className={`add-book-form-container${
+        isEditing ? " add-book-form-container--editing" : ""
+      }`}
+      aria-label={isEditing ? "本の編集" : "本の追加"}
+    >
       <form id="book-form" className="book-form" onSubmit={handleSubmit}>
         <BookFormFields
           formState={formState}

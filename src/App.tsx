@@ -44,13 +44,17 @@ function HomePage({
   return (
     <main className="app-shell">
       <header className="app-header">
-        <p className="eyebrow">MY BOOKSHELF</p>
-        <h1>読書管理</h1>
-        <p>読みたい本と読んだ本を、シンプルに管理できます。</p>
+        <h1>本の記録</h1>
       </header>
 
-      <Link className="primary-button add-book-link" to="/books/new">
-        + 本を追加
+      <Link
+        className="primary-button add-book-link"
+        to="/books/new"
+        aria-label="本を追加"
+        title="本を追加"
+      >
+        <span className="add-book-link__compact" aria-hidden="true">+</span>
+        <span className="add-book-link__full">+ 本を追加</span>
       </Link>
       <BookFilter
         searchQuery={searchQuery}

@@ -59,6 +59,7 @@ function EditBookPage({ getBookById, updateBook }: EditBookPageProps) {
         initialValue={toFormState(book)}
         onAddBook={handleUpdateBook}
         submitLabel="保存する"
+        isEditing
       />
       <div className="edit-form-actions">
         <Link className="secondary-button" to={`/books/${id}`}>
