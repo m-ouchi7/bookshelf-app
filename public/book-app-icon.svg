@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="120" fill="#f8f4f0" />
+  <circle cx="90" cy="105" r="24" fill="#d9b37a" />
+  <circle cx="422" cy="90" r="16" fill="#c98565" />
+  <path d="M256 125c-46-34-100-38-150-18v178c50-20 104-16 150 18 46-34 100-38 150-18V107c-50-20-104-16-150 18Z" fill="#b96f52" stroke="#704638" stroke-linejoin="round" stroke-width="16" />
+  <path d="M256 125v178M128 151c39-10 77-5 108 14m148-14c-39-10-77-5-108 14M128 200c39-10 77-5 108 14m148-14c-39-10-77-5-108 14" fill="none" stroke="#fffaf4" stroke-linecap="round" stroke-linejoin="round" stroke-width="14" />
+  <text x="256" y="398" fill="#65483d" font-family="'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif" font-size="56" font-weight="700" letter-spacing="3" text-anchor="middle">ほんだな</text>
+</svg>
